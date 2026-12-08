@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>역치 페이스 계산기</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #eef2f7;
+      --text: #111827;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.12);
+      --orange: #ea580c;
+      --orange-soft: rgba(234, 88, 12, 0.12);
+      --blue: #0284c7;
+      --blue-soft: rgba(2, 132, 199, 0.12);
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.12);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.12);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 18px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b111a;
+        --surface: #131c29;
+        --surface-2: #1b2636;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: rgba(255, 255, 255, 0.08);
+        --accent: #2dd4bf;
+        --accent-soft: rgba(45, 212, 191, 0.14);
+        --orange: #fb923c;
+        --orange-soft: rgba(251, 146, 60, 0.14);
+        --blue: #38bdf8;
+        --blue-soft: rgba(56, 189, 248, 0.14);
+        --green: #4ade80;
+        --green-soft: rgba(74, 222, 128, 0.14);
+        --purple: #a78bfa;
+        --purple-soft: rgba(167, 139, 250, 0.14);
+        --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 18px 16px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .grid {
+        grid-template-columns: 1.05fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .time-display {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .time-main {
+      font-family: "Barlow Condensed", "JetBrains Mono", monospace;
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1;
+    }
+
+    .time-sub {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .slider-wrap {
+      margin: 12px 0 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .nudge-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nudge-btn {
+      flex: 1;
+      min-width: 58px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .nudge-btn:active {
+      transform: scale(0.97);
+    }
+
+    .hero-lt {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--orange-soft);
+      border: 1px solid rgba(234, 88, 12, 0.25);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-lt .label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--orange);
+      margin-bottom: 3px;
+    }
+
+    .hero-lt .desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hero-lt .val {
+      font-family: "Barlow Condensed", "JetBrains Mono", monospace;
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--orange);
+      white-space: nowrap;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .zone-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .zone-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+
+    .zone-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-blue { background: var(--blue-soft); color: var(--blue); }
+    .b-orange { background: var(--orange-soft); color: var(--orange); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+
+    .zone-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .zone-note {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .zone-pace {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .mini-stat {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .mini-stat .k {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .mini-stat .v {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .bar-8020 {
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--surface-2);
+      margin: 10px 0 8px;
+    }
+
+    .bar-easy {
+      width: 80%;
+      background: var(--green);
+    }
+
+    .bar-hard {
+      width: 20%;
+      background: var(--orange);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .btn-primary {
+        color: #062825;
+      }
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .toast {
+      text-align: center;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+
+    footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">DATA-DRIVEN MARATHON</div>
+        <h1>역치 페이스 &amp; 훈련 구간 계산기</h1>
+        <p class="subtitle">최근 기록 하나로 나만의 회복·마라톤·역치 페이스를 바로 뽑아보세요</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- 입력 카드 -->
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-mode="10k">10km</button>
+          <button class="tab" data-mode="5k">5km</button>
+          <button class="tab" data-mode="half">하프</button>
+          <button class="tab" data-mode="full">풀 목표</button>
+        </div>
+
+        <div class="time-display">
+          <div class="time-main" id="timeMain">45:00</div>
+          <div class="time-sub" id="timePace">평균 4:30 /km</div>
+        </div>
+
+        <div class="slider-wrap">
+          <input type="range" id="timeSlider" min="1800" max="4500" step="10" value="2700" />
+          <div class="range-labels">
+            <span id="minLabel">30:00</span>
+            <span id="maxLabel">1:15:00</span>
+          </div>
+        </div>
+
+        <div class="nudge-row">
+          <button class="nudge-btn" data-delta="-60">-1분</button>
+          <button class="nudge-btn" data-delta="-10">-10초</button>
+          <button class="nudge-btn" data-delta="10">+10초</button>
+          <button class="nudge-btn" data-delta="60">+1분</button>
+        </div>
+
+        <div class="hero-lt">
+          <div>
+            <div class="label">🔥 내 젖산 역치 페이스 (LT2)</div>
+            <div class="desc">최대심박 85~90% · 주간 20% 포인트 훈련 기준</div>
+          </div>
+          <div class="val" id="ltPace">4:42</div>
+        </div>
+
+        <div class="split-grid">
+          <div class="mini-stat">
+            <div class="k">예상 풀코스 완주</div>
+            <div class="v" id="predFull">3:26:50</div>
+          </div>
+          <div class="mini-stat">
+            <div class="k">실전 에너지젤(35분마다)</div>
+            <div class="v" id="gelCount">5~6개</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 결과 & 80/20 카드 -->
+      <section class="card">
+        <div class="section-title">
+          <span>훈련 페이스 4단계</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;">1km 기준</span>
+        </div>
+
+        <div class="zone-list">
+          <div class="zone-row">
+            <div class="zone-left">
+              <span class="badge b-green">ZONE 2</span>
+              <div>
+                <div class="zone-name">회복런 · 유산소</div>
+                <div class="zone-note">대화 가능한 편안한 속도</div>
+              </div>
+            </div>
+            <div class="zone-pace" id="easyPace">5:42 ~ 6:02</div>
+          </div>
+
+          <div class="zone-row">
+            <div class="zone-left">
+              <span class="badge b-blue">LONG</span>
+              <div>
+                <div class="zone-name">주말 롱런 (16km+)</div>
+                <div class="zone-note">지방 대사 학습 · 벽 예방</div>
+              </div>
+            </div>
+            <div class="zone-pace" id="longPace">5:14 ~ 5:34</div>
+          </div>
+
+          <div class="zone-row">
+            <div class="zone-left">
+              <span class="badge b-blue">MP</span>
+              <div>
+                <div class="zone-name">마라톤 목표 페이스</div>
+                <div class="zone-note">초반 10km 오버페이스 금지</div>
+              </div>
+            </div>
+            <div class="zone-pace" id="mpPace">4:54 /km</div>
+          </div>
+
+          <div class="zone-row">
+            <div class="zone-left">
+              <span class="badge b-purple">VO2</span>
+              <div>
+                <div class="zone-name">인터벌 (400~1000m)</div>
+                <div class="zone-note">최대 산소섭취량 자극</div>
+              </div>
+            </div>
+            <div class="zone-pace" id="vo2Pace">4:12 ~ 4:22</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <div class="section-title" style="margin-bottom:4px;">
+            <span>주간 80/20 거리 배분</span>
+            <span id="weeklyLabel" style="font-family:'JetBrains Mono',monospace;color:var(--accent);">40 km / 주</span>
+          </div>
+          <input type="range" id="weeklySlider" min="15" max="110" step="5" value="40" />
+          <div class="bar-8020">
+            <div class="bar-easy"></div>
+            <div class="bar-hard"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;">
+            <span style="color:var(--green);" id="easyKm">저강도(80%) 32 km</span>
+            <span style="color:var(--orange);" id="hardKm">고강도(20%) 8 km</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="summaryBtn">길게 눌러 복사할 요약 보기</button>
+        </div>
+        <pre id="summaryBox" style="display:none;margin:10px 0 0;padding:12px;border-radius:12px;background:var(--surface-2);font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.55;white-space:pre-wrap;user-select:text;-webkit-user-select:text;color:var(--text);"></pre>
+      </section>
+    </div>
+
+    <footer>
+      ※ Riegel 예측식 및 유산소·역치 페이스 표준 비율 기반 참고용 계산기입니다. 당일 기온·코스·컨디션에 따라 5~10초 여유를 두세요.
+    </footer>
+  </div>
+
+  <script>
+    const MODES = {
+      '5k':   { dist: 5.0,    min: 900,   max: 2400,  step: 5,   def: 1320, labelMin: '15:00', labelMax: '40:00' },
+      '10k':  { dist: 10.0,   min: 1800,  max: 4800,  step: 10,  def: 2700, labelMin: '30:00', labelMax: '1:20:00' },
+      'half': { dist: 21.0975,min: 4200,  max: 10800, step: 15,  def: 6000, labelMin: '1:10:00', labelMax: '3:00:00' },
+      'full': { dist: 42.195, min: 9000,  max: 21600, step: 30,  def: 11700, labelMin: '2:30:00', labelMax: '6:00:00' }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    let mode = localStorage.getItem('pace_calc_mode') || '10k';
+    if (!MODES[mode]) mode = '10k';
+
+    let seconds = Number(localStorage.getItem('pace_calc_seconds'));
+    if (!seconds || seconds < MODES[mode].min || seconds > MODES[mode].max) {
+      seconds = MODES[mode].def;
+    }
+
+    let weeklyKm = Number(localStorage.getItem('pace_calc_weekly_km')) || 40;
+
+    function fmtTime(sec) {
+      sec = Math.round(sec);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function fmtPace(secPerKm) {
+      secPerKm = Math.round(secPerKm);
+      const m = Math.floor(secPerKm / 60);
+      const s = secPerKm % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function syncUI(save = false) {
+      const cfg = MODES[mode];
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+
+      const slider = $('timeSlider');
+      slider.min = cfg.min;
+      slider.max = cfg.max;
+      slider.step = cfg.step;
+      slider.value = seconds;
+      $('minLabel').textContent = cfg.labelMin;
+      $('maxLabel').textContent = cfg.labelMax;
+
+      const inputPace = seconds / cfg.dist;
+      $('timeMain').textContent = fmtTime(seconds);
+      $('timePace').textContent = `평균 ${fmtPace(inputPace)} /km`;
+
+      // Riegel formula T2 = T1 * (D2 / D1)^1.06
+      const eq10k = seconds * Math.pow(10.0 / cfg.dist, 1.06);
+      const eqFull = seconds * Math.pow(42.195 / cfg.dist, 1.06);
+
+      const pace10k = eq10k / 10.0;
+      const ltSec = pace10k + 12; // ~10k pace + 12s
+      const mpSec = eqFull / 42.195;
+      const easyLow = ltSec + 60;
+      const easyHigh = ltSec + 80;
+      const longLow = mpSec + 20;
+      const longHigh = mpSec + 40;
+      const vo2Low = pace10k - 18;
+      const vo2High = pace10k - 8;
+
+      $('ltPace').textContent = `${fmtPace(ltSec)} /km`;
+      $('predFull').textContent = fmtTime(eqFull);
+
+      const gels = Math.max(3, Math.floor((eqFull / 60) / 35));
+      $('gelCount').textContent = `${gels}~${gels + 1}개`;
+
+      $('easyPace').textContent = `${fmtPace(easyLow)} ~ ${fmtPace(easyHigh)}`;
+      $('longPace').textContent = `${fmtPace(longLow)} ~ ${fmtPace(longHigh)}`;
+      $('mpPace').textContent = `${fmtPace(mpSec)} /km`;
+      $('vo2Pace').textContent = `${fmtPace(vo2Low)} ~ ${fmtPace(vo2High)}`;
+
+      $('weeklySlider').value = weeklyKm;
+      $('weeklyLabel').textContent = `${weeklyKm} km / 주`;
+      const easyK = Math.round(weeklyKm * 0.8);
+      const hardK = weeklyKm - easyK;
+      $('easyKm').textContent = `저강도(80%) ${easyK} km`;
+      $('hardKm').textContent = `고강도(20%) ${hardK} km`;
+
+      const summaryText = [
+        `[내 마라톤 훈련 페이스]`,
+        `기준(${mode.toUpperCase()}): ${$('timeMain').textContent} (${$('timePace').textContent})`,
+        `• 역치(LT2): ${$('ltPace').textContent}`,
+        `• 마라톤 목표(MP): ${$('mpPace').textContent} (예상 ${$('predFull').textContent})`,
+        `• 회복런(Zone2): ${$('easyPace').textContent} /km`,
+        `• 롱런: ${$('longPace').textContent} /km`,
+        `• 주간 ${weeklyKm}km (저강도 ${easyK}km / 고강도 ${hardK}km)`
+      ].join('\n');
+      $('summaryBox').textContent = summaryText;
+
+      if (save) {
+        localStorage.setItem('pace_calc_mode', mode);
+        localStorage.setItem('pace_calc_seconds', String(seconds));
+        localStorage.setItem('pace_calc_weekly_km', String(weeklyKm));
+      }
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode;
+        seconds = MODES[mode].def;
+        syncUI(true);
+      });
+    });
+
+    $('timeSlider').addEventListener('input', (e) => {
+      seconds = Number(e.target.value);
+      syncUI(true);
+    });
+
+    document.querySelectorAll('.nudge-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cfg = MODES[mode];
+        const delta = Number(btn.dataset.delta);
+        seconds = Math.min(cfg.max, Math.max(cfg.min, seconds + delta));
+        syncUI(true);
+      });
+    });
+
+    $('weeklySlider').addEventListener('input', (e) => {
+      weeklyKm = Number(e.target.value);
+      syncUI(true);
+    });
+
+    $('summaryBtn').addEventListener('click', () => {
+      const box = $('summaryBox');
+      const open = box.style.display === 'none';
+      box.style.display = open ? 'block' : 'none';
+      $('summaryBtn').textContent = open ? '요약 닫기 (위 텍스트를 길게 눌러 복사)' : '길게 눌러 복사할 요약 보기';
+    });
+
+    syncUI(false);
+  </script>
+</body>
+</html>
